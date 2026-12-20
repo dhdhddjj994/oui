@@ -1,6 +1,7 @@
 <p align="center">
   <h1 align="center">TEESimulator-RS</h1>
   <p align="center"><b>Pass hardware security checks on a rooted Android phone</b></p>
+  <p align="center"><a href="README_ZH.md">中文版</a> · <a href="docs/detector-research-zh.md">检测器对抗研究报告</a></p>
   <p align="center">
     <a href="https://github.com/dhdhddjj994/oui/actions/workflows/build.yml"><img src="https://github.com/dhdhddjj994/oui/actions/workflows/build.yml/badge.svg" alt="Build"></a>
     <img src="https://img.shields.io/badge/Android-10%2B-green?logo=android" alt="Android 10+">
