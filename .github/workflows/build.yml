@@ -113,9 +113,8 @@ jobs:
       - name: Read version
         id: ver
         run: |
-          ver=$(grep 'val verName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
-          count=$(git rev-list HEAD --count)
-          echo "version=${ver}-${count}" >> "$GITHUB_OUTPUT"
+          ver=$(jq -r .version module/update.json)
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v4
         with:
@@ -152,10 +151,9 @@ jobs:
 
       - name: Bump update.json
         run: |
-          COUNT=$(git rev-list HEAD --count)
           RELEASE_NAME=$(basename zips/*Release*.zip)
           ZIP_URL="https://github.com/${{ github.repository }}/releases/download/${VER}/${RELEASE_NAME}"
-          jq ".versionCode = $COUNT | .zipUrl = \"$ZIP_URL\"" module/update.json > /tmp/update.json
+          jq ".zipUrl = \"$ZIP_URL\"" module/update.json > /tmp/update.json
           mv /tmp/update.json module/update.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

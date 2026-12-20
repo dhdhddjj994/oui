@@ -3,6 +3,30 @@
 
 ---
 
+## TEESimulator-RS v6.0.1-350
+
+- Key descriptors are parsed with Java `readTypedObject` semantics (any nonzero
+  presence marker means present) on every keystore path, so crafted parcels
+  cannot slip through to the real backend.
+- Reading a key back after `updateSubcomponent` returns the patched chain
+  instead of leaking the genuine TEE chain.
+- The attested boot hash and boot key are mirrored into
+  `ro.boot.vbmeta.digest` / `ro.boot.vbmeta.public_key_digest` at startup, so
+  property checks and certificate checks always agree.
+- Debug builds write per-UID NDJSON diagnostics to `/sdcard/TEESimulator`
+  including a live boot-props snapshot.
+- Detector apps (Luna, Duck Detector, ...) should use the `!` suffix in
+  `target.txt` to run in software-key mode; the README (中文版 included) and a
+  detector-hardening research report document the reasoning.
+
+### 中文说明
+
+- 所有 keystore 路径上的密钥描述符均按 Java `readTypedObject` 语义解析（任何非零存在标记都表示对象存在），构造特殊 Parcel 的请求无法滑落到真实后端。
+- `updateSubcomponent` 之后的密钥读回返回补丁链，不再泄露真实 TEE 链。
+- 开机时把认证所用的 boot 哈希与 boot 密钥镜像进 `ro.boot.vbmeta.digest` / `ro.boot.vbmeta.public_key_digest`，属性检查与证书检查保持一致。
+- Debug 构建按 UID 向 `/sdcard/TEESimulator` 输出 NDJSON 诊断（含实时 boot-props 快照）。
+- 检测器应用（Luna、Duck Detector 等）应在 `target.txt` 中使用 `!` 后缀以软件密钥模式运行；README（含中文版）与检测器对抗研究报告记录了相关原理。
+
 ## TEESimulator-RS v6.0.1-307
 
 Fixes five gaps in the module's TEE key-operation and attestation emulation. Two of them fix crashes in real app crypto on a broken-TEE device: any app using an AndroidKeyStore HMAC key or an RSA-OAEP-SHA256 key was throwing. This is a beta; the confirmation logs are in the debug build only, and nothing is field-verified yet.
