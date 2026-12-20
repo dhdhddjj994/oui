@@ -88,22 +88,6 @@ object ConfigurationManager {
         return mode == Mode.PATCH || mode == Mode.AUTO
     }
 
-    /**
-     * Environment detector apps that probe keystore behavior (Luna, Duck Detector,
-     * Momo, Key Attestation Demo). They are built to catch patch-mode keys where
-     * the real key stays in the TEE with only its certificate replaced. When the
-     * user gives them no explicit suffix, force software-generated keys so they
-     * only ever see the synthetic plane, matching how OhMyKeymint serves scooped
-     * apps. An explicit `?` in target.txt still wins and restores patch mode.
-     */
-    private val detectorPackages =
-        setOf(
-            "luna.safe.luna",
-            "com.eltavine.duckdetector",
-            "io.github.vvb2060.keyattestation",
-            "io.github.vvb2060.mahoshojo",
-        )
-
     /** Determines if a new certificate needs to be generated for a given UID. */
     fun shouldGenerate(uid: Int): Boolean = getPackageModeForUid(uid) == Mode.GENERATE
 
@@ -130,13 +114,8 @@ object ConfigurationManager {
                 Mode.GENERATE -> return Mode.GENERATE
                 Mode.PATCH -> return Mode.PATCH
                 Mode.AUTO ->
-                    return if (pkg in detectorPackages) {
-                        Mode.GENERATE
-                    } else if (DeviceAttestationService.isTeeFunctional) {
-                        Mode.PATCH
-                    } else {
-                        Mode.GENERATE
-                    }
+                    return if (DeviceAttestationService.isTeeFunctional) Mode.PATCH
+                    else Mode.GENERATE
                 null -> continue
             }
         }
