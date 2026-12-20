@@ -54,6 +54,10 @@ object App {
 
             // Set up the device's boot key and hash, which are crucial for attestation.
             AndroidDeviceUtils.setupBootKeyAndHash()
+            // Keep the live vbmeta properties in lockstep with what the generated
+            // attestation certs claim, so detector apps comparing both planes
+            // see one coherent story.
+            BootStateManager.mirrorAttestedBootDigests()
 
             // Android ships with a stripped-down Bouncy Castle provider under the name "BC".
             // We must remove the system provider first to ensure the full Bouncy Castle library

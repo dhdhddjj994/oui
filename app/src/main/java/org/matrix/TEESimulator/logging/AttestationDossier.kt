@@ -5,6 +5,7 @@ import android.system.keystore2.Authorization
 import java.security.cert.Certificate
 import java.security.cert.X509Certificate
 import org.matrix.TEESimulator.attestation.AttestationPatcher
+import org.matrix.TEESimulator.config.BootStateManager
 import org.matrix.TEESimulator.config.ConfigurationManager
 import org.matrix.TEESimulator.util.AndroidDeviceUtils
 
@@ -32,6 +33,7 @@ object AttestationDossier {
         SystemLogger.uidLog(uid, txId, "chain", AttestationPatcher.formatCertChain(chain))
         SystemLogger.uidLog(uid, txId, "chain-verify", AttestationPatcher.formatChainVerification(chain))
         SystemLogger.uidLog(uid, txId, "props", AndroidDeviceUtils.describeSources(uid))
+        SystemLogger.uidLog(uid, txId, "boot-props", BootStateManager.snapshot())
     }
 
     /**

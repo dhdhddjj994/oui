@@ -4,6 +4,7 @@ import android.os.SystemProperties
 import java.io.File
 import org.matrix.TEESimulator.logging.SystemLogger
 import org.matrix.TEESimulator.util.AndroidDeviceUtils
+import org.matrix.TEESimulator.util.toHex
 
 object BootStateManager {
     private const val CONFIG_PATH = "/data/adb/tricky_store"
@@ -81,6 +82,43 @@ object BootStateManager {
             BootPropsMode.AUTO -> !isOplusFamilyDevice()
             BootPropsMode.FORCE -> true
         }
+
+    /**
+     * Mirrors the exact boot hash / boot key that attestation claims back into
+     * `ro.boot.vbmeta.digest` / `ro.boot.vbmeta.public_key_digest`. Detectors
+     * such as Luna compare the live properties against the attested
+     * RootOfTrust; a mismatch (for example the real, unlocked digest) exposes
+     * the spoof. Mirroring guarantees the property plane and the certificate
+     * plane always agree. DISABLE mode leaves everything untouched.
+     */
+    fun mirrorAttestedBootDigests() {
+        if (readBootPropsMode() == BootPropsMode.DISABLE) return
+        val hashHex = AndroidDeviceUtils.bootHash.toHex()
+        val keyHex = AndroidDeviceUtils.bootKey.toHex()
+        setIfDifferent("ro.boot.vbmeta.digest", hashHex)
+        setIfDifferent("ro.boot.vbmeta.public_key_digest", keyHex)
+    }
+
+    private fun setIfDifferent(name: String, target: String) {
+        val current = SystemProperties.get(name, "")
+        if (current.isNotEmpty() && current.equals(target, ignoreCase = true)) return
+        SystemLogger.info("BootStateManager: setting $name=$target (was: '$current')")
+        AndroidDeviceUtils.setProperty(name, target)
+    }
+
+    /** Raw live values of the boot-state properties, for the per-UID diagnostic dossier. */
+    fun snapshot(): String {
+        val names =
+            listOf(
+                "ro.boot.verifiedbootstate",
+                "ro.boot.flash.locked",
+                "ro.boot.vbmeta.device_state",
+                "ro.boot.vbmeta.digest",
+                "ro.boot.vbmeta.public_key_digest",
+            )
+        val values = names.joinToString(" ") { "$it='${SystemProperties.get(it, "<absent>")}'" }
+        return "$values mode=${readBootPropsMode()} manufacturer='${SystemProperties.get("ro.product.manufacturer", "?")}'"
+    }
 
     private fun readBootPropsMode(): BootPropsMode {
         val file = File(CONFIG_PATH, BOOT_PROPS_MODE_FILE)
