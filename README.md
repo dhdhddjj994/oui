@@ -82,6 +82,12 @@ Lists the apps TEESimulator handles, one package name per line. A suffix sets ho
 | `?` | Keep the real hardware key, patch only its certificate |
 | none | Decide automatically |
 
+Detector apps such as Luna and Duck Detector should use `!`. In automatic
+mode they receive patch-mode keys (the real key stays in the TEE and only its
+certificate chain is replaced), and those probes are designed to catch exactly
+that pattern. Forcing software keys makes them see only the synthetic plane,
+matching how OhMyKeymint serves scooped apps.
+
 To use more than one keybox, add a `[filename.xml]` header above the apps that should use that file:
 
 ```
