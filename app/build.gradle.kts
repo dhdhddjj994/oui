@@ -28,11 +28,9 @@ abstract class GitExecutor @Inject constructor(private val execOperations: ExecO
 // Instantiate the helper class using Gradle's object factory
 val gitExecutor = objects.newInstance(GitExecutor::class.java)
 
-// versionCode = git commit count + floor offset. The floor offset pins the
-// module at versionCode 350 so the published build matches update.json.
-val versionCodeFloorOffset = 34
-val gitCommitCount =
-    gitExecutor.execute("git rev-list HEAD --count", rootDir).toInt() + versionCodeFloorOffset
+// versionCode is pinned at 350 so the published build matches update.json
+// (v6.0.1-350) regardless of the git commit count.
+val gitCommitCount = 350
 val gitCommitHash = gitExecutor.execute("git rev-parse --verify --short HEAD", rootDir)
 val verName = "v6.0.1"
 
