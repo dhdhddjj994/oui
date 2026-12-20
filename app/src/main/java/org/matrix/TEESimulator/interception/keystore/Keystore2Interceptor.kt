@@ -12,6 +12,7 @@ import android.system.keystore2.KeyDescriptor
 import android.system.keystore2.KeyEntryResponse
 import java.security.SecureRandom
 import java.security.cert.Certificate
+import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
 import org.matrix.TEESimulator.attestation.AttestationPatcher
 import org.matrix.TEESimulator.attestation.KeyMintAttestation
@@ -504,13 +505,32 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
                     val keyId = KeyIdentifier(callingUid, keyDescriptor.alias)
 
                     if (userUpdatedKeys.remove(keyId)) {
-                        SystemLogger.trace {
-                            "[TRACE-$txId] getKeyEntry $keyId: userUpdated=true, skipping patch"
+                        // After updateSubcomponent the real keystore2 can still
+                        // hand back the original TEE attestation chain (when the
+                        // update did not replace the chain). That chain carries
+                        // the genuine RootOfTrust and leaks the unlocked
+                        // bootloader to detectors that probe update-then-readback
+                        // (Luna's _views2 canary). Patch it like any other real
+                        // chain. Only leave the reply untouched when the app
+                        // genuinely replaced the chain with its own certificates
+                        // that carry no attestation extension.
+                        val updatedChain = CertificateHelper.getCertificateChain(response)
+                        val updatedLeaf = updatedChain?.firstOrNull() as? X509Certificate
+                        if (
+                            updatedLeaf == null ||
+                                AttestationPatcher.formatAttestationExtension(updatedLeaf) == null
+                        ) {
+                            SystemLogger.trace {
+                                "[TRACE-$txId] getKeyEntry $keyId: userUpdated chain has no attestation extension, skipping patch"
+                            }
+                            SystemLogger.debug(
+                                "[TX_ID: $txId] Skipping cert patch for user-updated key $keyId."
+                            )
+                            return TransactionResult.SkipTransaction
                         }
-                        SystemLogger.debug(
-                            "[TX_ID: $txId] Skipping cert patch for user-updated key $keyId."
+                        SystemLogger.info(
+                            "[TX_ID: $txId] User-updated key $keyId still carries the TEE attestation chain; patching instead of leaking the genuine RootOfTrust."
                         )
-                        return TransactionResult.SkipTransaction
                     }
 
                     val authorizations = response.metadata.authorizations
