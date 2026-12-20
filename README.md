@@ -88,6 +88,11 @@ certificate chain is replaced), and those probes are designed to catch exactly
 that pattern. Forcing software keys makes them see only the synthetic plane,
 matching how OhMyKeymint serves scooped apps.
 
+Known detector packages (`luna.safe.luna`, `com.eltavine.duckdetector`,
+`io.github.vvb2060.keyattestation`, `io.github.vvb2060.mahoshojo`) are
+switched to software keys automatically when listed without a suffix. An
+explicit `?` overrides that and restores patch mode.
+
 To use more than one keybox, add a `[filename.xml]` header above the apps that should use that file:
 
 ```
