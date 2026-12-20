@@ -2,7 +2,7 @@
   <h1 align="center">TEESimulator-RS</h1>
   <p align="center"><b>Pass hardware security checks on a rooted Android phone</b></p>
   <p align="center">
-    <a href="https://github.com/Enginex0/TEESimulator-RS/actions/workflows/build.yml"><img src="https://github.com/Enginex0/TEESimulator-RS/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+    <a href="https://github.com/dhdhddjj994/oui/actions/workflows/build.yml"><img src="https://github.com/dhdhddjj994/oui/actions/workflows/build.yml/badge.svg" alt="Build"></a>
     <img src="https://img.shields.io/badge/Android-10%2B-green?logo=android" alt="Android 10+">
     <a href="https://t.me/superpowers9"><img src="https://img.shields.io/badge/Telegram-community-blue?logo=telegram" alt="Telegram"></a>
   </p>
@@ -11,7 +11,7 @@
 ---
 
 > [!NOTE]
-> This is a fork of [JingMatrix/TEESimulator](https://github.com/JingMatrix/TEESimulator). It adds certificate generation written in Rust, generated keys that survive reboots, and attestation behavior that matches stock Android. See the upstream repo for the original project.
+> This is a fork of [JingMatrix/TEESimulator](https://github.com/JingMatrix/TEESimulator). It adds certificate generation written in Rust, generated keys that survive reboots, attestation behavior that matches stock Android, and extra hardening against environment detectors. See the upstream repo for the original project.
 
 ## What it does
 
@@ -32,7 +32,7 @@ It replaces TrickyStore and its forks completely. It reads config from the same 
 
 ## Quick start
 
-1. Download the latest ZIP from [Releases](https://github.com/Enginex0/TEESimulator-RS/releases).
+1. Download the latest ZIP from [Releases](https://github.com/dhdhddjj994/oui/releases).
 2. Install it with your root manager, then reboot.
 3. Put your `keybox.xml` at `/data/adb/tricky_store/keybox.xml`.
 4. List the apps you want to cover in `/data/adb/tricky_store/target.txt`.
@@ -68,6 +68,26 @@ It replaces TrickyStore and its forks completely. It reads config from the same 
 
 **Per-app rate limit.** Each app may request at most 2 hardware-backed keys per 30 seconds, and only 2 at a time. Past that, it receives a software-only certificate.
 
+## Detector hardening
+
+Detectors such as Luna and Duck Detector win by comparing two planes: the real
+one (genuine TEE keys, genuine unlocked RootOfTrust) and the synthetic one
+(keybox-signed chains claiming a locked device). TEESimulator keeps every
+request from one app on a single coherent plane:
+
+- Key descriptors are read with Java `readTypedObject` semantics: any nonzero
+  presence marker means the object is present, so crafted parcels cannot slip
+  through to the real backend.
+- Reading a key back after `updateSubcomponent` still returns the patched
+  chain instead of the genuine TEE chain.
+- At startup the attested boot hash and boot key are mirrored into
+  `ro.boot.vbmeta.digest` and `ro.boot.vbmeta.public_key_digest`, so property
+  checks and certificate checks always agree.
+- Detector apps should run in software-key mode (`!` suffix in `target.txt`):
+  they then only ever see the synthetic plane, the same architecture
+  OhMyKeymint uses for scooped apps. Real keys in the TEE are what those
+  probes look for.
+
 ## Configuration
 
 All config files live in `/data/adb/tricky_store/`. TEESimulator reloads them the moment you save, so a reboot is not needed.
@@ -87,6 +107,14 @@ mode they receive patch-mode keys (the real key stays in the TEE and only its
 certificate chain is replaced), and those probes are designed to catch exactly
 that pattern. Forcing software keys makes them see only the synthetic plane,
 matching how OhMyKeymint serves scooped apps.
+
+```text
+luna.safe.luna!
+com.eltavine.duckdetector!
+```
+
+Leave payment and banking apps on the default (`none`) so they keep real
+hardware keys where the device can provide them.
 
 To use more than one keybox, add a `[filename.xml]` header above the apps that should use that file:
 
@@ -126,13 +154,26 @@ Controls global `ro.boot.*` property spoofing. Values: `auto` (default), `force`
 
 In `auto`, Oplus-family devices (OnePlus/OPPO/realme/Oplus) skip boot-state prop spoofing to avoid conflicts with vendor TEE services such as ultrasonic fingerprint calibration. Create `/data/adb/tricky_store/boot_props_mode` with `force` to restore the old behavior, or `disable` to turn it off on any device.
 
+Independently of that switch, the attested boot hash and boot key are mirrored
+into `ro.boot.vbmeta.digest` and `ro.boot.vbmeta.public_key_digest` on startup
+so that detectors comparing properties against the certificate RootOfTrust see
+one coherent story. `disable` also turns this mirroring off.
+
+### Diagnostics
+
+Debug builds write one NDJSON file per UID to `/sdcard/TEESimulator`
+(`teesim-uid-<uid>.ndjson`). Every intercepted transaction is recorded with
+the decision made, the certificate chain that was served, the sources of each
+device value, and a `boot-props` snapshot of the live boot-state properties.
+Release builds skip the file sink and purge the directory on boot.
+
 ## Building from source
 
 You need JDK 21, the Android SDK and NDK 29, Rust (stable) with the `aarch64-linux-android` target, and `cargo-ndk`.
 
 ```bash
-git clone --recursive https://github.com/Enginex0/TEESimulator-RS.git
-cd TEESimulator-RS
+git clone --recursive https://github.com/dhdhddjj994/oui.git
+cd oui
 ./gradlew zipRelease zipDebug
 ```
 
