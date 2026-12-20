@@ -131,9 +131,14 @@ object KeystoreInterceptor : AbstractKeystoreInterceptor() {
                 val alias = InterceptorUtils.extractAlias(data.readString()!!)
                 val keyId = KeyIdentifier(uid, alias)
 
-                // Read and parse the key generation arguments.
+                // Read and parse the key generation arguments. Follow Java
+                // Parcel.readTypedObject semantics: every nonzero presence
+                // marker means the object is present. Accepting only the
+                // value 1 would reject detectors (e.g. Luna) that craft
+                // requests with other nonzero markers, misalign the parcel
+                // and leak the request to the real keystore backend.
                 val keymasterArgs = KeymasterArguments()
-                if (data.readInt() == 1) {
+                if (data.readInt() != 0) {
                     keymasterArgs.readFromParcel(data)
                 }
                 keygenParameters[keyId] =
@@ -247,8 +252,10 @@ object KeystoreInterceptor : AbstractKeystoreInterceptor() {
                     generatedKeyPairs[keyId]
                         ?: throw IllegalStateException("No keypair found for $keyId")
 
+                // Same Java readTypedObject presence semantics as generateKey:
+                // any nonzero marker carries the arguments parcel.
                 val attestationArgs = KeymasterArguments()
-                if (data.readInt() == 1) {
+                if (data.readInt() != 0) {
                     attestationArgs.readFromParcel(data)
                     val challenge =
                         attestationArgs.getBytes(
